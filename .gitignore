@@ -26,3 +26,7 @@ local.properties
 # Keystore
 *.jks
 *.keystore
+
+# Claude Code runtime
+.claude/
+
