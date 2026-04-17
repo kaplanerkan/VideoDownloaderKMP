@@ -228,6 +228,8 @@ class JvmDownloadRepository(
 
     private fun fileFor(videoId: String): File = File(downloadDir, "$videoId.mp4")
 
+    fun getDownloadedFile(videoId: String): File? = fileFor(videoId).takeIf { it.exists() }
+
     companion object {
         private fun defaultClient(): HttpClient = HttpClient(CIO) {
             install(HttpTimeout) {

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -45,11 +46,35 @@ import com.videodownloader.model.DownloadItem
 import com.videodownloader.model.DownloadState
 import com.videodownloader.model.MimeType
 import com.videodownloader.repository.DownloadRepository
+import com.videodownloader.repository.JvmDownloadRepository
 import kotlinx.coroutines.launch
+import java.awt.Desktop
+import java.io.File
+
+private fun openInSystemPlayer(file: File) {
+    if (!file.exists()) return
+    runCatching {
+        if (Desktop.isDesktopSupported()) {
+            val desktop = Desktop.getDesktop()
+            if (desktop.isSupported(Desktop.Action.OPEN)) {
+                desktop.open(file)
+                return
+            }
+        }
+        // Fallback for Linux environments without AWT Desktop action support
+        val openers = listOf("xdg-open", "gio", "gnome-open", "kde-open")
+        for (opener in openers) {
+            runCatching {
+                ProcessBuilder(opener, file.absolutePath).inheritIO().start()
+                return
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DesktopDownloadsScreen(repository: DownloadRepository) {
+fun DesktopDownloadsScreen(repository: JvmDownloadRepository) {
     val downloads by repository.getAllDownloadsFlow().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var urlInput by remember { mutableStateOf("") }
@@ -133,7 +158,7 @@ fun DesktopDownloadsScreen(repository: DownloadRepository) {
 private fun DesktopDownloadCard(
     videoId: String,
     title: String,
-    repository: DownloadRepository,
+    repository: JvmDownloadRepository,
 ) {
     val download by repository.getDownloadFlow(videoId).collectAsState(initial = null)
     val progress by repository.getDownloadProgressFlow(videoId).collectAsState(initial = null)
@@ -167,6 +192,11 @@ private fun DesktopDownloadCard(
                     }
                     DownloadState.PAUSED -> IconButton(onClick = { scope.launch { repository.resumeDownload(videoId) } }) {
                         Icon(Icons.Default.PlayArrow, null)
+                    }
+                    DownloadState.COMPLETED -> IconButton(onClick = {
+                        repository.getDownloadedFile(videoId)?.let(::openInSystemPlayer)
+                    }) {
+                        Icon(Icons.Default.Movie, contentDescription = "Play")
                     }
                     else -> {}
                 }
