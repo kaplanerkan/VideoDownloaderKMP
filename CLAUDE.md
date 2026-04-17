@@ -27,8 +27,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Run all tests
 ./gradlew test
 
-# Run shared module tests only
-./gradlew shared:test
+# Run shared module tests (only desktopTest source set has tests)
+./gradlew shared:desktopTest
+
+# Run a single test class or method
+./gradlew shared:desktopTest --tests "com.videodownloader.repository.JvmDownloadRepositoryTest"
+./gradlew shared:desktopTest --tests "com.videodownloader.repository.JvmDownloadRepositoryTest.pause resumes from byte offset"
 
 # Android lint
 ./gradlew androidApp:lint
@@ -51,10 +55,13 @@ iosApp/          — iOS placeholder (no UI yet)
 
 | Source Set   | Content |
 |--------------|---------|
-| `commonMain` | `DownloadRepository` interface, `DownloadViewModel`, `StorageViewModel`, all data models |
+| `commonMain`  | `DownloadRepository` interface, `DownloadViewModel`, `StorageViewModel`, all data models |
 | `androidMain` | `AndroidDownloadRepository` (Media3-based) |
-| `jvmMain`    | `JvmDownloadRepository` (Ktor HTTP + file I/O to `~/VideoDownloads`) |
-| `iosMain`    | `IosDownloadRepository` (NSURLSession-based) |
+| `desktopMain` | `JvmDownloadRepository` (Ktor HTTP + file I/O to `~/VideoDownloads`) |
+| `iosMain`     | `IosDownloadRepository` (NSURLSession-based) |
+| `desktopTest` | `JvmDownloadRepositoryTest` using `ktor-client-mock` |
+
+The JVM target is declared as `jvm("desktop")` in `shared/build.gradle.kts`, so Gradle source sets and tasks use the `desktop*` prefix (not `jvm*`).
 
 ### Data Flow
 
